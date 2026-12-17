@@ -70,6 +70,38 @@ Open `http://localhost:3001` -> **Settings -> Data**:
 
 ---
 
+## One-Command Startup Helper (Windows PowerShell)
+
+[`scripts/tj.ps1`](scripts/tj.ps1) starts, stops, restarts, or checks both `trading-journal` (Core) and `trading-journal-private` (Sierra Chart providers) in one command.
+
+### Local Setup (`tj` command from anywhere)
+
+1. Copy the script to your Windows user home folder (default assumes repos live under `~\dev\trading-journal` and `~\dev\trading-journal-private`; edit `$CoreDir` / `$PrivateDir` inside `~\tj.ps1` if yours are elsewhere):
+   ```powershell
+   Copy-Item .\scripts\tj.ps1 $HOME\tj.ps1
+   ```
+2. Add a `tj` function to your PowerShell profile (`$PROFILE`) and reload it:
+   ```powershell
+   New-Item -ItemType Directory -Force -Path (Split-Path $PROFILE) | Out-Null
+   Add-Content -Path $PROFILE -Value "`nfunction tj { & '$HOME\tj.ps1' @args }"
+   . $PROFILE
+   ```
+   *(Windows PowerShell 5.1 and PowerShell 7 use separate `$PROFILE` files — run step 2 in whichever terminal you use.)*
+
+### Usage
+
+```powershell
+tj              # Start both stacks (docker compose up -d)
+tj -Build       # Rebuild images & start both (use after git pull or code changes)
+tj down         # Stop both stacks
+tj restart      # Restart both stacks
+tj status       # Show `docker compose ps` for both stacks
+```
+
+*(You can also run `.\scripts\tj.ps1` directly from this repo without copying it to `$HOME`.)*
+
+---
+
 ## Running Natively on Windows (Without Docker for Providers)
 
 If you ever prefer running the Python daemons directly on Windows against a local or Dockerized Core (`http://127.0.0.1:3001`):
