@@ -1,0 +1,52 @@
+# Sierra Chart external providers for Trading Journal.
+#   sierrachart-market-data    : serves 1-second OHLCV bars from local `.scid` files
+#   sierrachart-trade-activity : tails `TradeActivityLogs/*.data` for live fills & order events
+#
+# Both containers mount Sierra Chart's host folders strictly read-only (`:ro`) and talk
+# to the core `app` container over the shared internal `trading-journal-net` bridge
+# network (`http://app:3001`), keeping the host port bound solely to `127.0.0.1`.
+#
+# Quick start / Windows upgrade (after starting `trading-journal` first):
+#   node scripts/setup.mjs --migrate
+#   docker compose up -d --build
+
+services:
+  sierrachart-market-data:
+    image: trading-journal-sierrachart-provider:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      JOURNAL_API_URL: ${DOCKER_JOURNAL_API_URL:-http://app:3001}
+      SIERRACHART_DATA_DIR: /data/sierrachart
+    volumes:
+      - "${SIERRACHART_HOST_DATA_DIR:?set SIERRACHART_HOST_DATA_DIR in .env (run node scripts/setup.mjs)}:/data/sierrachart:ro"
+    command: ['python3', '-m', 'sierrachart_provider.market_data_daemon']
+
+  sierrachart-trade-activity:
+    image: trading-journal-sierrachart-provider:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      JOURNAL_API_URL: ${DOCKER_JOURNAL_API_URL:-http://app:3001}
+      SIERRACHART_TRADE_ACTIVITY_DIR: /data/sierrachart-activity
+      TAILER_STATE_FILE: /data/state/tailer-cursors.json
+    volumes:
+      - "${SIERRACHART_HOST_TRADE_ACTIVITY_DIR:?set SIERRACHART_HOST_TRADE_ACTIVITY_DIR in .env (run node scripts/setup.mjs)}:/data/sierrachart-activity:ro"
+      - sierrachart-provider-state:/data/state
+    command: ['python3', '-m', 'sierrachart_provider.tal_tailer_daemon']
+
+volumes:
+  sierrachart-provider-state:
+
+networks:
+  default:
+    name: trading-journal-net
+    external: true

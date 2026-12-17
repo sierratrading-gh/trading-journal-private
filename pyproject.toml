@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "trading-journal-sierrachart-provider"
+version = "0.1.0"
+description = "Standalone Sierra Chart market-data (.scid) and live trade-activity (TradeActivityLogs) providers for Trading Journal."
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = []
+
+[project.optional-dependencies]
+fast = ["numpy>=1.26"]
+
+[project.scripts]
+tj-sierrachart-md = "sierrachart_provider.market_data_daemon:main"
+tj-sierrachart-tal = "sierrachart_provider.tal_tailer_daemon:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
